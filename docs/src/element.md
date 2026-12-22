@@ -141,7 +141,7 @@ For details, see the [Tracking Methods](tracking-methods.md) section of the docu
 (element.kinds)=
 ## Element Kinds
 
-Below are all of the element kinds and their default tracking methods. Any
+Below are all of the element kinds and their default tracking methods. Any other
 element with `L = 0` uses `Exact()`, and you can always set a different tracking method,
 either as a keyword argument or afterwards.
 
@@ -159,6 +159,7 @@ either as a keyword argument or afterwards.
 | `VKicker`    | `DriftKick()`           |                                          |
 | `RFCavity`   | `SolenoidKick()`        |                                          |
 | `CrabCavity` | `SolenoidKick()`        | Also sets `is_crabcavity = true`         |
+| `BeamBeam`   | `BeamBeamKick()`        | Thin (`L = 0`), see [Beam-Beam Interaction](#beambeam) |
 | `Marker`     | `Exact()`               | For any `L`                              |
 | `BPM`        | `Exact()`               | For any `L`                              |
 | `Patch`      | `Exact()`               | For any `L`                              |
@@ -206,6 +207,12 @@ Parameter groups can be removed from an element as a whole by setting that param
 ### BMultipoleParams
 
 ```{docstring} BMultipoleParams
+```
+
+(beambeam.params)=
+### BeamBeamParams
+
+```{docstring} BeamBeamParams
 ```
 
 ### BeamlineParams

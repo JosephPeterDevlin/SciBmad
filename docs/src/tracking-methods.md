@@ -31,7 +31,8 @@ sb.options.display_height = 30
 Every element has a `tracking_method`, which sets how particles are pushed through it. When
 you construct an element with one of the element kinds, a default tracking method is chosen
 for you (see the table of [Element Kinds](#element.kinds)), for example `MatrixKick()` for a
-`Quadrupole` and `BendKick()` for an `SBend`. Any element with `L = 0` uses `Exact()`. The ends
+`Quadrupole` and `BendKick()` for an `SBend`. Any other element with `L = 0`
+uses `Exact()`. The ends
 of a magnet are tracked with its fringe field models instead (see [Fringe Tracking](#track.fringe)).
 
 A bare `LatElement()` has no tracking method, so you must set one yourself before tracking. The default can always be overridden, either during construction or afterwards:
@@ -181,6 +182,14 @@ support spin tracking at the moment.
 
 See [SaganCavity Tracking](sagancavity-tracking.md) for how to use it, and
 [SaganCavity Physics](sagancavity-physics.md) for the model.
+
+(track.beambeam)=
+### Beam-Beam Interaction
+
+```{docstring} BeamBeamKick
+```
+
+See [Beam-Beam Interaction](#beambeam) for how to use it.
 
 (track.fringe)=
 ## Fringe Tracking

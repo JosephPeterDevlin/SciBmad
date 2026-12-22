@@ -107,3 +107,47 @@ particles in the bunch is then the sum of the weights. Particles that are lost d
 
 IBS is computed once per slice of an element (see [Integration Steps and Slices](#track.steps)), 
 from the bunch at the start of the slice. By default an element is one slice. If the bunch changes a lot within an element, for example in a long element where the beam size changes, increase `n_slices`.
+
+(beambeam)=
+## Beam-Beam Interaction
+
+At the interaction point of a collider, each beam is kicked by the field of the other. SciBmad
+can track the weak-strong interaction: the opposing ("strong") bunch is an ultrarelativistic
+Gaussian bunch, which is not changed by the tracked particles. It is defined by the
+[BeamBeamParams](#beambeam.params) of a `BeamBeam` element, a thin element (`L = 0`) at the
+interaction point. For example, for protons colliding with an electron bunch:
+
+```{code-cell} julia
+ip = BeamBeam(species_strong=Species("electron"), n_particles_strong=1.7e11,
+              sigma_x_strong=95e-6, sigma_y_strong=8.5e-6, sigma_z_strong=0.7e-2,
+              beta_x_strong=0.55, beta_y_strong=0.056)
+ir = Beamline([Drift(L=1.0), ip, Drift(L=1.0)], species_ref=Species("proton"), E_ref=275e9)
+track(ir, v0=[50e-6 0 5e-6 0 0 0]).v[turn=1, particle=1]
+```
+
+```{code-cell} python
+ip = sb.BeamBeam(species_strong=sb.Species("electron"), n_particles_strong=1.7e11,
+                 sigma_x_strong=95e-6, sigma_y_strong=8.5e-6, sigma_z_strong=0.7e-2,
+                 beta_x_strong=0.55, beta_y_strong=0.056)
+ir = sb.Beamline([sb.Drift(L=1.0), ip, sb.Drift(L=1.0)], species_ref=sb.Species("proton"), E_ref=275e9)
+sb.track(ir, v0=[[50e-6, 0, 5e-6, 0, 0, 0]]).v(turn=1, particle=1)
+```
+
+The [tracking method](#track.beambeam) `BeamBeamKick` includes the length of both bunches, the
+change of the strong beam's size along it (the hourglass effect, from `beta_x_strong`,
+`beta_y_strong`, `alpha_x_strong`, and `alpha_y_strong`), the energy change, and the rotation of
+the spin. Increase its `order` or `n_steps` until the results don't change.
+
+- A crossing angle, an offset, or a tilt of the strong beam is that of the element, e.g. `y_rot`,
+  `x_offset`, or `tilt` (see [AlignmentParams](#alignment.params)).
+- If the interaction point is inside of a detector solenoid, set the `Ksol` (or `Bsol`) of the
+  `BeamBeam` element too. The motion and the spin rotation in the solenoid are then included
+  exactly, but misalignments of the element are not supported together with it. Also set the energy
+  `E_strong` of the strong beam to include how the solenoid focuses and rotates it (by default it
+  is infinite, and there is no such effect). The solenoids on both sides must not have fringe
+  fields at the interaction point: set `fringe_at=Fringe.EntranceEnd` for the one before, and
+  `Fringe.ExitEnd` for the one after it.
+- With `rad_damping = true`, the average energy loss by radiation in the field of the strong
+  beam (beamstrahlung) is included, and that in the solenoid along the path changed by the strong
+  beam (set `rad_damping` of the solenoids on both sides too). Its fluctuations
+  (`rad_fluctuations`) are not supported.
