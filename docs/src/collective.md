@@ -149,5 +149,8 @@ the spin. Increase its `order` or `n_steps` until the results don't change.
   `Fringe.ExitEnd` for the one after it.
 - With `rad_damping = true`, the average energy loss by radiation in the field of the strong
   beam (beamstrahlung) is included, and that in the solenoid along the path changed by the strong
-  beam (set `rad_damping` of the solenoids on both sides too). Its fluctuations
-  (`rad_fluctuations`) are not supported.
+  beam (set `rad_damping` of the solenoids on both sides too).
+- With `rad_fluctuations = true`, the fluctuations of the energy loss in the field of the strong
+  beam are included, as Gaussian random kicks with the right variance. In a collision a particle
+  often emits only about one photon, so the rare large energy losses (the tails, which can limit
+  the beam lifetime) are not described.
