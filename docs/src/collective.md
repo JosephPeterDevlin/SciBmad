@@ -138,6 +138,10 @@ change of the strong beam's size along it (the hourglass effect, from `beta_x_st
 `beta_y_strong`, `alpha_x_strong`, and `alpha_y_strong`), the energy change, and the rotation of
 the spin. Increase its `order` or `n_steps` until the results don't change.
 
+- If the strong beam has transverse coupling at the interaction point, set `covariance_strong`, the
+  4x4 covariance matrix of its `(x, dx/ds, y, dy/ds)`, instead of the sizes, `beta`s, and `alpha`s (see
+  [BeamBeamParams](#beambeam.params) for the coordinates). It can then also be tilted by an angle
+  that changes along it.
 - A crossing angle, an offset, or a tilt of the strong beam is that of the element, e.g. `y_rot`,
   `x_offset`, or `tilt` (see [AlignmentParams](#alignment.params)).
 - If the interaction point is inside of a detector solenoid, set the `Ksol` (or `Bsol`) of the
