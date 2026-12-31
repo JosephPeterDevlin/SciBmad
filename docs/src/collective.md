@@ -118,39 +118,57 @@ Gaussian bunch, which is not changed by the tracked particles. It is defined by 
 interaction point. For example, for protons colliding with an electron bunch:
 
 ```{code-cell} julia
+sigma_x, beta_x = 95e-6, 0.55
+sigma_y, beta_y = 8.5e-6, 0.056
+cov = [sigma_x^2  0                    0          0;
+       0          (sigma_x/beta_x)^2   0          0;
+       0          0                    sigma_y^2  0;
+       0          0                    0          (sigma_y/beta_y)^2]
 ip = BeamBeam(species_strong=Species("electron"), n_particles_strong=1.7e11,
-              sigma_x_strong=95e-6, sigma_y_strong=8.5e-6, sigma_z_strong=0.7e-2,
-              beta_x_strong=0.55, beta_y_strong=0.056)
+              sigma_z_strong=0.7e-2, covariance_strong=cov)
 ir = Beamline([Drift(L=1.0), ip, Drift(L=1.0)], species_ref=Species("proton"), E_ref=275e9)
 track(ir, v0=[50e-6 0 5e-6 0 0 0]).v[turn=1, particle=1]
 ```
 
 ```{code-cell} python
+sigma_x, beta_x = 95e-6, 0.55
+sigma_y, beta_y = 8.5e-6, 0.056
+cov = np.diag([sigma_x**2, (sigma_x/beta_x)**2, sigma_y**2, (sigma_y/beta_y)**2])
 ip = sb.BeamBeam(species_strong=sb.Species("electron"), n_particles_strong=1.7e11,
-                 sigma_x_strong=95e-6, sigma_y_strong=8.5e-6, sigma_z_strong=0.7e-2,
-                 beta_x_strong=0.55, beta_y_strong=0.056)
+                 sigma_z_strong=0.7e-2, covariance_strong=cov)
 ir = sb.Beamline([sb.Drift(L=1.0), ip, sb.Drift(L=1.0)], species_ref=sb.Species("proton"), E_ref=275e9)
 sb.track(ir, v0=[[50e-6, 0, 5e-6, 0, 0, 0]]).v(turn=1, particle=1)
 ```
 
-The [tracking method](#track.beambeam) `BeamBeamKick` includes the length of both bunches, the
-change of the strong beam's size along it (the hourglass effect, from `beta_x_strong`,
-`beta_y_strong`, `alpha_x_strong`, and `alpha_y_strong`), the energy change, and the rotation of
-the spin. Increase its `order` or `n_steps` until the results don't change.
+The transverse distribution of the strong beam is given by `covariance_strong`, the 4x4 covariance
+matrix of its `(x, dx/ds, y, dy/ds)` at the interaction point. Here the strong beam has a waist
+there, so the matrix is diagonal.
 
-- If the strong beam has transverse coupling at the interaction point, set `covariance_strong`, the
-  4x4 covariance matrix of its `(x, dx/ds, y, dy/ds)`, instead of the sizes, `beta`s, and `alpha`s (see
-  [BeamBeamParams](#beambeam.params) for the coordinates). It can then also be tilted by an angle
-  that changes along it.
+These are the strong beam's own coordinates. Its `s` is along its own motion and its `y` is that of
+the element, so its `x` is opposite to that of the tracked beam. This only matters if the strong
+beam has transverse coupling.
+
+The [tracking method](#track.beambeam) `BeamBeamKick` includes the length of both bunches, the
+change of the strong beam's size along it (the hourglass effect), the energy change, and the
+rotation of the spin. Increase its `order` or `n_steps` until the results don't change.
+
+- Away from a waist, each plane has the 2x2 block `ε*[β -α; -α (1 + α^2)/β]`, with the emittance
+  `ε` and the Twiss parameters `β` and `α` of the strong beam.
+- With transverse coupling, the other two 2x2 blocks are not zero. The strong beam can then be
+  tilted, by an angle that changes along it.
 - A crossing angle, an offset, or a tilt of the strong beam is that of the element, e.g. `y_rot`,
   `x_offset`, or `tilt` (see [AlignmentParams](#alignment.params)).
 - If the interaction point is inside of a detector solenoid, set the `Ksol` (or `Bsol`) of the
   `BeamBeam` element too. The motion and the spin rotation in the solenoid are then included
-  exactly, but misalignments of the element are not supported together with it. Also set the energy
-  `E_strong` of the strong beam to include how the solenoid focuses and rotates it (by default it
-  is infinite, and there is no such effect). The solenoids on both sides must not have fringe
+  exactly. Also set the energy `E_strong` of the strong beam to include how the solenoid focuses and
+  rotates it (by default it is infinite, and there is no such effect). The solenoids on both sides must not have fringe
   fields at the interaction point: set `fringe_at=Fringe.EntranceEnd` for the one before, and
   `Fringe.ExitEnd` for the one after it.
+- The solenoid field in the `BeamBeam` element is always along the axis of the strong beam. With a
+  crossing angle this is an approximation if the real solenoid is along the tracked beam, because
+  the field then also has a component across the strong beam. In examples with a 2 T solenoid and
+  the full crossing angle, it changed the kick by 3e-5 (275 GeV protons, 25 mrad), 3e-3 (10 GeV
+  electrons, 25 mrad), and 7e-4 (45.6 GeV electrons, 30 mrad) of its size.
 - With `rad_damping = true`, the average energy loss by radiation in the field of the strong
   beam (beamstrahlung) is included, and that in the solenoid along the path changed by the strong
   beam (set `rad_damping` of the solenoids on both sides too).
