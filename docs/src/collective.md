@@ -157,7 +157,8 @@ rotation of the spin. Increase its `order` or `n_steps` until the results don't 
 - With transverse coupling, the other two 2x2 blocks are not zero. The strong beam can then be
   tilted, by an angle that changes along it.
 - A crossing angle, an offset, or a tilt of the strong beam is that of the element, e.g. `y_rot`,
-  `x_offset`, or `tilt` (see [AlignmentParams](#alignment.params)).
+  `x_offset`, or `tilt` (see [AlignmentParams](#alignment.params)). `y_rot` is the full angle
+  between the beams. If it is positive, the strong beam moves towards negative `x`.
 - If the interaction point is inside of a detector solenoid, set the `Ksol` (or `Bsol`) of the
   `BeamBeam` element too. The motion and the spin rotation in the solenoid are then included
   exactly. Also set the energy `E_strong` of the strong beam to include how the solenoid focuses and
@@ -168,7 +169,8 @@ rotation of the spin. Increase its `order` or `n_steps` until the results don't 
   crossing angle this is an approximation if the real solenoid is along the tracked beam, because
   the field then also has a component across the strong beam. In examples with a 2 T solenoid and
   the full crossing angle, it changed the kick by 3e-5 (275 GeV protons, 25 mrad), 3e-3 (10 GeV
-  electrons, 25 mrad), and 7e-4 (45.6 GeV electrons, 30 mrad) of its size.
+  electrons, 25 mrad), and 7e-4 (45.6 GeV electrons, 30 mrad) of its size. See
+  [below](#beambeam.crossing) how to follow the axis of the real solenoid.
 - With `rad_damping = true`, the average energy loss by radiation in the field of the strong
   beam (beamstrahlung) is included, and that in the solenoid along the path changed by the strong
   beam (set `rad_damping` of the solenoids on both sides too).
@@ -176,3 +178,53 @@ rotation of the spin. Increase its `order` or `n_steps` until the results don't 
   beam are included, as Gaussian random kicks with the right variance. In a collision a particle
   often emits only about one photon, so the rare large energy losses (the tails, which can limit
   the beam lifetime) are not described.
+
+(beambeam.crossing)=
+### Crossing Angle in a Solenoid
+
+If the detector solenoid is not along the tracked beam, rotate the coordinates onto its axis with a
+`Patch` before it, and back after it. For example, with the solenoid along the strong beam and a
+crossing angle of 25 mrad:
+
+```{code-cell} julia
+theta = 25e-3 # full crossing angle
+L = 2.0       # from each patch to the interaction point
+Ksol = 2e-3
+ip = BeamBeam(species_strong=Species("electron"), n_particles_strong=1.7e11,
+              sigma_z_strong=0.7e-2, covariance_strong=cov, Ksol=Ksol)
+ir = Beamline([Patch(dx=-L*sin(theta), dz=L*(1 - cos(theta)), dy_rot=theta),
+               Solenoid(L=L, Ksol=Ksol, fringe_at=Fringe.EntranceEnd),
+               ip,
+               Solenoid(L=L, Ksol=Ksol, fringe_at=Fringe.ExitEnd),
+               Patch(dx=-L*sin(theta), dz=-L*(1 - cos(theta)), dy_rot=-theta)],
+              species_ref=Species("proton"), E_ref=275e9)
+track(ir, v0=[50e-6 0 5e-6 0 0 0]).v[turn=1, particle=1]
+```
+
+```{code-cell} python
+theta = 25e-3 # full crossing angle
+L = 2.0       # from each patch to the interaction point
+Ksol = 2e-3
+ip = sb.BeamBeam(species_strong=sb.Species("electron"), n_particles_strong=1.7e11,
+                 sigma_z_strong=0.7e-2, covariance_strong=cov, Ksol=Ksol)
+ir = sb.Beamline([sb.Patch(dx=-L*np.sin(theta), dz=L*(1 - np.cos(theta)), dy_rot=theta),
+                  sb.Solenoid(L=L, Ksol=Ksol, fringe_at=sb.Fringe.EntranceEnd),
+                  ip,
+                  sb.Solenoid(L=L, Ksol=Ksol, fringe_at=sb.Fringe.ExitEnd),
+                  sb.Patch(dx=-L*np.sin(theta), dz=-L*(1 - np.cos(theta)), dy_rot=-theta)],
+                 species_ref=sb.Species("proton"), E_ref=275e9)
+sb.track(ir, v0=[[50e-6, 0, 5e-6, 0, 0, 0]]).v(turn=1, particle=1)
+```
+
+A patch rotates about its own position, so it also needs the offsets `dx` and `dz` for the rotated
+axis to go through the interaction point. The angle of the patches is that of the solenoid, and
+`y_rot` of the `BeamBeam` element is the rest of the crossing angle:
+
+| Axis of the solenoid | Angle in the patches | `y_rot` of `BeamBeam` |
+|---|---|---|
+| Along the strong beam | `theta` | 0 |
+| Halfway between the beams | `theta/2` | `theta/2` |
+| Along the tracked beam | no patches | `theta` |
+
+In the last two cases, the field in the `BeamBeam` element is still along the strong beam, which is
+the approximation described above.
